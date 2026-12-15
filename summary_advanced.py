@@ -269,7 +269,7 @@ SHAPES = [   # feature, title, x transform for display, x label
 
 
 def shape_of_value(v):
-    X = v[FEATURES]
+    X = v[FEATURES].astype(float)   # sklearn's partial_dependence refuses integer columns (2026-12-15)
     y = np.log(v["value_2025"])
     m = HistGradientBoostingRegressor(max_iter=400, learning_rate=0.05, min_samples_leaf=40,
                                       l2_regularization=1.0, random_state=0).fit(X, y)
