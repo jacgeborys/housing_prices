@@ -17,6 +17,7 @@ import matplotlib as mpl  # noqa: E402
 import matplotlib.patheffects as pe  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 from matplotlib.collections import LineCollection  # noqa: E402
 from matplotlib.colors import Normalize  # noqa: E402
 from scipy.ndimage import distance_transform_edt  # noqa: E402
@@ -137,7 +138,8 @@ def points(bv, d, bld):
     w = w[w["water"].isin(["river", "canal", "lake"]) & (w.area > 5e4)]
     w.buffer(0).clip(city.buffer(1000)).plot(ax=ax, color="#1a2033", lw=0, zorder=0)
     gpd.GeoSeries([city], crs=2180).plot(ax=ax, color=LAND, lw=0, zorder=-1)
-    r = gpd.read_file("D:/QGIS/osm_basemap/gdansk/roads.gpkg").to_crs(2180)
+    r = gpd.read_file("D:/QGIS/osm_basemap/gdansk/roads.gpkg").to_crs(2180)      # stops at x = 467 km: the west is in data/roads.gpkg
+    r = pd.concat([r, gpd.read_file("data/roads.gpkg").to_crs(2180)], ignore_index=True).drop_duplicates("osm_id")
     base = r["highway"].astype(str).str.replace("_link", "", regex=False)
     r = r[base.isin(ROAD_W) & (r["tunnel"].isna() | r["tunnel"].astype(str).isin(["no", ""]))].copy()
     r["w"] = base[r.index].map(ROAD_W)

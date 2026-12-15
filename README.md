@@ -102,7 +102,7 @@ Polish captions that contain numbers no longer match `report/pl.py` after the re
 fall back to English): the translations need updating. Gdańsk refetched into `gdansk/data/` (246,602 flats; 592,893 building-layer
 records incl. houses, Oct file kept as `rcn_lokale_gdansk_oct29.gpkg`); rebuilt 2026-12-15: `build_prices.py` (now also writes `output/analysis/*.csv`) -> `maps.py` -> `parse_offers.py` -> `offers.py` -> `report.py`
 (copies of Lublin's modules, English only). Short deck in Warsaw's style, 8 slides in `gdansk/output/report/` (`gdansk_flats.pdf`, slides in `src/`):
-ridgelines, dots (black roads on slightly lighter land), sizes, new vs resale, prices over time, districts, flippers, offers; counterparts of
+ridgelines, dots (black roads on slightly lighter land; the basemap roads file stops at x = 467 km, so `gdansk/fetch_roads.py` fetched the west and north strips into `data/roads.gpkg`), sizes, new vs resale, prices over time, districts, flippers, offers; counterparts of
 Warsaw's 1, 2, 4-8, 28, 29. 104,033 sales in the model, 8,069 priced buildings, typical flat 12.5K PLN/m². The house layer is fetched but unused.
 Gdańsk flat sales per year: ~9-10K until 2023, 4,546 in 2024, 4,002 in 2025, 202 in 2026 (still unexplained). Old model files in `gdansk/output/archive/`.
 
