@@ -86,14 +86,16 @@ def main():
     q = qidx["gamma"]
     print("price index (2025 = 1):", {str(k): round(float(np.exp(v)), 2) for k, v in q.groupby(q.index.year).mean().items()})
 
-    os.makedirs("output", exist_ok=True)
+    os.makedirs("output/analysis", exist_ok=True)
+    qidx.rename_axis("quarter").to_csv("output/analysis/price_index_quarterly.csv")
+    pi.district_indices(df, model).to_csv("output/analysis/district_index_annual.csv", index=False)
     gm = "output/price_model.gpkg"
     if os.path.exists(gm):
         os.remove(gm)
     gamma_q = qidx["gamma"].reindex(df["q"]).values
     df["price_m2_2025"] = df["price_m2"] * np.exp(-gamma_q)
     txn = gpd.GeoDataFrame(df[["date", "year", "district", "osm_id", "floor", "area", "rooms", "market", "price", "price_m2",
-                               "price_m2_2025"]].assign(date=df["date"].dt.strftime("%Y-%m-%d")),
+                               "price_m2_2025", "lok_adres"]].assign(date=df["date"].dt.strftime("%Y-%m-%d")),
                            geometry=gpd.points_from_xy(df["x"], df["y"]), crs=2180)
     txn.to_file(gm, layer="transactions_adj", driver="GPKG")
     b = bv[bv["osm_id"].notna()].copy()

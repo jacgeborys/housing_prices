@@ -31,7 +31,10 @@ pr.BASE, pr.FULL_BUILDINGS, pr.SIGMA_M = 9000, 3, 300
 LO, HI = 9000, 20000
 ROW_M, PER_1K = 170, 200
 BG, INK, MUTED = pr.BG, pr.INK, pr.MUTED
-OUT = "output/summary"
+OUT = "output/report/src"      # next to the other slides: output/report/ is the only output folder (2026-12-15)
+LAND = "#1b1c27"                 # point map: land slightly lighter than the roads, which are pure black
+ROAD_W = {"motorway": 2.0, "trunk": 2.0, "primary": 1.6, "secondary": 1.2, "tertiary": 0.9, "unclassified": 0.6,
+          "residential": 0.5, "living_street": 0.4}
 LABELS = {   # district -> (label, dx, dy) metres
     "Śródmieście": ("Śródmieście", 0, 0), "Wrzeszcz Górny": ("Wrzeszcz", 0, 0), "Oliwa": ("Oliwa", -800, 0),
     "Przymorze Wielkie": ("Przymorze", 0, 0), "Orunia - Święty Wojciech - Lipce": ("Orunia", 0, -600),
@@ -133,6 +136,13 @@ def points(bv, d, bld):
     w = gpd.read_file("D:/QGIS/osm_basemap/gdansk/water.gpkg").to_crs(2180)
     w = w[w["water"].isin(["river", "canal", "lake"]) & (w.area > 5e4)]
     w.buffer(0).clip(city.buffer(1000)).plot(ax=ax, color="#1a2033", lw=0, zorder=0)
+    gpd.GeoSeries([city], crs=2180).plot(ax=ax, color=LAND, lw=0, zorder=-1)
+    r = gpd.read_file("D:/QGIS/osm_basemap/gdansk/roads.gpkg").to_crs(2180)
+    base = r["highway"].astype(str).str.replace("_link", "", regex=False)
+    r = r[base.isin(ROAD_W) & (r["tunnel"].isna() | r["tunnel"].astype(str).isin(["no", ""]))].copy()
+    r["w"] = base[r.index].map(ROAD_W)
+    r = r.clip(city)
+    r.plot(ax=ax, color="#000000", linewidth=r["w"].to_numpy(), zorder=0.5)
     d.boundary.plot(ax=ax, color="#3a3c50", lw=0.5, zorder=1)
     ax.scatter(ab.x, ab.y, s=0.15, color=pp.OTHER, lw=0, zorder=2, rasterized=True)
     norm = Normalize(LO, HI)
