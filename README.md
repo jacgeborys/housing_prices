@@ -89,6 +89,19 @@ travel times (r5py). All findings are associations within a district, not causal
   -12..-13 % with `centre_km`, -4..-8 % without; Żoliborz +6 -> +2.5 %. Wesoła stays +6..7 % on 38 buildings: shrink or
   grey districts under ~100 buildings. Not adopted yet.
 
+**RCN refresh 2026-12-11/15.** The register had filled in 2026 since the October fetch (Apr 2,916 -> 4,237 deeds, May 762 -> 2,870,
+and it now reaches October; the last 2-3 months stay thin from registration lag). Refetched Warsaw with `fetch_rcn.py`: 398,900
+flat-layer records (was 393,565) and 397,629 building-layer (was 393,440; the service reports 5,718 more than unique gids).
+Rerun: `build_viz.py` -> `price_index.py` (model_input.pkl deleted first; 270,393 sales in the estimation sample, 267,872 after the
+4 SD trim, within-R² 0.793, residual SD 0.131) -> `walk_access.py` -> `price_drivers.py` -> `report/build_report.py --rebuild`
+(resumed after `summary_advanced.py` needed float features for sklearn's partial dependence) -> `--pl`. Old files kept as
+`output/*_before_refresh1211*` and `output/archive/before_refresh1211/` (summary, summary_pl, report). **Folders:** the working
+folder to look at is `output/report/` (selected/, selected_pl/, PDFs); `output/summary/` and `output/summary_pl/` were moved to
+`output/archive/summary_1215/` and `summary_pl_1215/` (figure scripts recreate them on the next run, build_report reads from them).
+Polish captions that contain numbers no longer match `report/pl.py` after the refresh (99 new strings in `_untranslated.txt`,
+fall back to English): the translations need updating. Gdańsk refetched into `gdansk/data/` (246,602 flats; 592,893 building-layer
+records incl. houses, Oct file kept as `rcn_lokale_gdansk_oct29.gpkg`); its deck is next.
+
 **Full rerun 2026-10-28 on complete data.** The RCN download used a box that stopped at 21.22 E (city edge 21.27 E): half of
 Wesoła and the east of Wawer were missing, and STARTINDEX paging lost and duplicated records. `fetch_rcn.py` now cuts the
 (widened) box into cells of <= 4,500 records (one request each), parses nested deed dates (they came back empty before),
