@@ -100,7 +100,9 @@ folder to look at is `output/report/` (selected/, selected_pl/, PDFs); `output/s
 `output/archive/summary_1215/` and `summary_pl_1215/` (figure scripts recreate them on the next run, build_report reads from them).
 Polish captions that contain numbers no longer match `report/pl.py` after the refresh (99 new strings in `_untranslated.txt`,
 fall back to English): the translations need updating. Gdańsk refetched into `gdansk/data/` (246,602 flats; 592,893 building-layer
-records incl. houses, Oct file kept as `rcn_lokale_gdansk_oct29.gpkg`); its deck is next.
+records incl. houses, Oct file kept as `rcn_lokale_gdansk_oct29.gpkg`); rebuilt 2026-12-15 (`gdansk/build_prices.py` -> `maps.py` -> new `trend.py`): 104,033 sales in the model (within-R² 0.84), 8,069 priced
+buildings, typical flat 12.5K PLN/m²; three slides in `gdansk/output/summary/` (00 trend, 01 ridgelines, 02 dots), flats only, English only. The house
+layer is fetched but not used yet. Gdańsk flat sales per year: ~9-10K until 2023, 4,546 in 2024, 4,002 in 2025, 202 in 2026 (still unexplained).
 
 **Full rerun 2026-10-28 on complete data.** The RCN download used a box that stopped at 21.22 E (city edge 21.27 E): half of
 Wesoła and the east of Wawer were missing, and STARTINDEX paging lost and duplicated records. `fetch_rcn.py` now cuts the
