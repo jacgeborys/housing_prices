@@ -148,8 +148,11 @@ def points(bv, d, bld):
     d.boundary.plot(ax=ax, color="#3a3c50", lw=0.5, zorder=1)
     ax.scatter(ab.x, ab.y, s=0.15, color=pp.OTHER, lw=0, zorder=2, rasterized=True)
     norm = Normalize(LO, HI)
-    ax.scatter(pts.x, pts.y, s=0.25 + 0.55 * np.sqrt(np.minimum(bv["n"], 200)), c=bv["value"], cmap=pp.RAMP, norm=norm,
-               lw=0, zorder=3, rasterized=True)
+    size = 0.25 + 0.55 * np.sqrt(np.minimum(bv["n"], 200))
+    ax.scatter(pts.x, pts.y, s=size * 6, c=bv["value"], cmap=pp.RAMP, norm=norm, lw=0, alpha=0.10, zorder=2.6,
+               rasterized=True)                                  # soft halo in the dot's own colour (2026-12-17)
+    ax.scatter(pts.x, pts.y, s=size, c=bv["value"], cmap=pp.RAMP, norm=norm, lw=0, alpha=0.8, zorder=3,
+               rasterized=True)                                  # slightly transparent: overlaps show')
     label(ax, d)
     mpl.rcParams["savefig.facecolor"] = BG
     finish(fig, ax, (x0, y0, x1, y1), "Where flats sold",

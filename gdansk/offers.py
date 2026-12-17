@@ -21,6 +21,7 @@ import pandas as pd
 from matplotlib.colors import Normalize
 
 from common import T, basemap, districts, fmt, headline, page, pct, save, set_lang, source, style
+import price_points as pp  # noqa: E402  (after common: it puts the project root on the path)
 
 NORM = Normalize(9000, 20000)
 
@@ -103,10 +104,10 @@ def main(lang="en"):
                     f"2011-20. W 2025 nowe sprzedawano po {fmt(new25)}, wtórne po {fmt(res25)} zł/m² (akty)."))
     ax = basemap(fig, d, rect=(0.03, 0.36, 0.94, 0.47))
     o = inv.sort_values("flats", ascending=False)
-    ax.scatter(o.geometry.x, o.geometry.y, s=8 + 9 * np.sqrt(o["flats"]), c=o["ask"], cmap=style.PRICE_CMAP, norm=NORM,
+    ax.scatter(o.geometry.x, o.geometry.y, s=8 + 9 * np.sqrt(o["flats"]), c=o["ask"], cmap=pp.RAMP, norm=NORM,
                lw=0, alpha=0.95, zorder=8)
     cax = fig.add_axes([0.70, 0.37, 0.24, 0.011])
-    cb = plt.colorbar(plt.cm.ScalarMappable(norm=NORM, cmap=style.PRICE_CMAP), cax=cax, orientation="horizontal")
+    cb = plt.colorbar(plt.cm.ScalarMappable(norm=NORM, cmap=pp.RAMP), cax=cax, orientation="horizontal")
     cb.outline.set_visible(False)
     cb.set_ticks([9000, 12000, 15000, 18000, 20000])
     cb.set_ticklabels(T(["9K", "12K", "15K", "18K", "20K+"], ["9", "12", "15", "18", "20+ tys."]))
