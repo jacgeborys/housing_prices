@@ -15,13 +15,17 @@ import sys
 import unicodedata
 
 import geopandas as gpd
+import matplotlib as mpl
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import Normalize
 
-from common import T, basemap, districts, fmt, headline, page, pct, save, set_lang, source, style
-import price_points as pp  # noqa: E402  (after common: it puts the project root on the path)
+from common import LABELS, SHORT, T, districts, fmt, pct, save, set_lang, source, style, water, wrap
+import price_points as pp  # noqa: E402
+import price_ridgelines as pr  # noqa: E402
+from summary_charts import FIG  # noqa: E402  (after common: it puts the project root on the path)
 
 NORM = Normalize(9000, 20000)
 
@@ -88,43 +92,65 @@ def main(lang="en"):
     res25 = t.loc[(t["year"] == 2025) & (t["market"] == "secondary"), "price_m2"].median()
     new25 = t.loc[(t["year"] == 2025) & (t["market"] == "primary"), "price_m2"].median()
     d = districts()
-    fig = page(T(f"New flats ask {pct(w_gap)} against typical flats nearby",
-                 f"Nowe mieszkania w ofercie: {pct(w_gap)} wobec 5-15-letnich w pobliżu"),
-               T("Flats in developers' latest price lists, by investment, against typical flats in nearby buildings",
-                 "Mieszkania z najnowszych cenników deweloperów wg inwestycji, wobec pobliskich budynków z lat 2011-20"),
-               T(f"Price lists published under the 2025 law (dane.gov.pl), {fmt(len(f))} flats in {len(inv)} located investments; asking, "
-                 "not sale prices. Nearby = median typical-flat value of priced buildings within 1.5 km. Located by street. ",
-                 f"Cenniki deweloperów (dane.gov.pl), {fmt(len(f))} mieszkań w {len(inv)} inwestycjach; ceny ofertowe. W pobliżu = "
-                 "mediana typowego mieszkania w budynkach z lat 2011-20 do 1,5 km. Lokalizacja wg ulicy. ") + source(", dane.gov.pl"))
-    headline(fig, T(f"Developers ask a median {fmt(f['price_m2'].median())} PLN/m² for {fmt(len(f))} listed flats (median "
-                    f"{f['area'].median():.0f} m²); weighted by flats that is {pct(w_gap)} against nearby buildings. In 2025 "
-                    f"new flats sold for {fmt(new25)} and resales for {fmt(res25)} (deeds).",
-                    f"Deweloperzy chcą w medianie {fmt(f['price_m2'].median())} zł/m² za {fmt(len(f))} mieszkań w cennikach "
-                    f"(mediana {f['area'].median():.0f} m²); ważone liczbą mieszkań to {pct(w_gap)} wobec pobliskich budynków z lat "
-                    f"2011-20. W 2025 nowe sprzedawano po {fmt(new25)}, wtórne po {fmt(res25)} zł/m² (akty)."))
-    ax = basemap(fig, d, rect=(0.03, 0.36, 0.94, 0.47))
+    BG, INK, MUTED = pr.BG, pr.INK, pr.MUTED
+    fig = plt.figure(figsize=FIG, facecolor=BG)
+    fig.text(0.05, 0.955, T(f"New flats ask {pct(w_gap)}\nagainst typical flats nearby",
+                            f"Nowe mieszkania w ofercie: {pct(w_gap)}\nwobec typowych w pobliżu"),
+             color=INK, fontsize=28, fontweight="bold", va="top", linespacing=1.15)
+    fig.text(0.05, 0.865, wrap(T(f"Developers ask a median {fmt(f['price_m2'].median())} PLN/m² for {fmt(len(f))} listed flats (median "
+                                 f"{f['area'].median():.0f} m²); weighted by flats that is {pct(w_gap)} against nearby buildings. In 2025 "
+                                 f"new flats sold for {fmt(new25)} and resales for {fmt(res25)} (deeds).", ""), 95),
+             color=MUTED, fontsize=11.5, va="top", linespacing=1.4)
+    ax = fig.add_axes([0.03, 0.37, 0.94, 0.42])
+    ax.set_facecolor(BG)
+    city = d.unary_union
+    gpd.GeoSeries([city], crs=2180).plot(ax=ax, color="#1b1c27", lw=0, zorder=0)
+    water(city).plot(ax=ax, color="#1a2033", lw=0, zorder=1)
+    d.boundary.plot(ax=ax, color="#3a3c50", lw=0.5, zorder=2)
+    x0, y0, x1, y1 = city.bounds
+    ax.set_xlim(x0 - 300, x1 + 300)
+    ax.set_ylim(y0 - 300, y1 + 300)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    reps = d.set_index("district").geometry.representative_point()
+    for k in LABELS:
+        if k in reps.index:
+            ax.text(reps[k].x, reps[k].y, SHORT.get(k, k), fontsize=7.5, ha="center", va="center", zorder=20, color=INK,
+                    fontweight="semibold", path_effects=[pe.withStroke(linewidth=2.2, foreground=BG)])
     o = inv.sort_values("flats", ascending=False)
-    ax.scatter(o.geometry.x, o.geometry.y, s=8 + 9 * np.sqrt(o["flats"]), c=o["ask"], cmap=pp.RAMP, norm=NORM,
-               lw=0, alpha=0.95, zorder=8)
-    cax = fig.add_axes([0.70, 0.37, 0.24, 0.011])
+    size = 8 + 9 * np.sqrt(o["flats"])
+    ax.scatter(o.geometry.x, o.geometry.y, s=size * 3.5, c=o["ask"], cmap=pp.RAMP, norm=NORM, lw=0, alpha=0.12, zorder=7)
+    ax.scatter(o.geometry.x, o.geometry.y, s=size, c=o["ask"], cmap=pp.RAMP, norm=NORM, lw=0, alpha=0.9, zorder=8)
+    cax = fig.add_axes([0.66, 0.385, 0.28, 0.011])
     cb = plt.colorbar(plt.cm.ScalarMappable(norm=NORM, cmap=pp.RAMP), cax=cax, orientation="horizontal")
     cb.outline.set_visible(False)
     cb.set_ticks([9000, 12000, 15000, 18000, 20000])
     cb.set_ticklabels(T(["9K", "12K", "15K", "18K", "20K+"], ["9", "12", "15", "18", "20+ tys."]))
-    cax.tick_params(labelsize=8.5, length=0)
-    cax.set_title(T("asking PLN per m²\n(dot size = flats)", "cena ofertowa zł/m²\n(wielkość = liczba mieszkań)"),
-                  fontsize=8.5, loc="left")
-    a = fig.add_axes([0.12, 0.09, 0.84, 0.21])
+    cax.tick_params(colors=MUTED, labelsize=9, length=0)
+    cax.set_title(T("asking PLN per m² (dot size = flats)", "cena ofertowa zł/m² (wielkość = liczba mieszkań)"),
+                  color=MUTED, fontsize=9, loc="left")
+    a = fig.add_axes([0.10, 0.10, 0.84, 0.19])
+    a.set_facecolor(BG)
     bins = np.arange(-40, 61, 10)
-    a.hist(ok["gap"].clip(-40, 59.9), bins=bins, weights=ok["flats"], color=style.ORANGE, edgecolor=style.SURFACE, lw=1)
-    a.axvline(0, color=style.AXIS, lw=1)
-    a.axvline(w_gap, color=style.INK, lw=1.4, ls=(0, (4, 3)))
-    a.text(w_gap + 1.5, a.get_ylim()[1] * 0.95, f"{T('weighted mean', 'średnia ważona')} {pct(w_gap)}", fontsize=9, va="top")
+    a.hist(ok["gap"].clip(-40, 59.9), bins=bins, weights=ok["flats"], color=style.ORANGE, edgecolor=BG, lw=1.5)
+    a.axvline(0, color=MUTED, lw=1)
+    a.axvline(w_gap, color=INK, lw=1.4, ls=(0, (4, 3)))
+    a.text(w_gap + 1.5, a.get_ylim()[1] * 0.95, f"{T('weighted mean', 'średnia ważona')} {pct(w_gap)}", color=INK, fontsize=9, va="top")
     a.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: pct(v)))
-    a.set_ylabel(T("flats on offer", "mieszkań w ofercie"))
-    style.hgrid_only(a)
-    a.set_title(T("Asking price per m² against typical flats in nearby buildings",
-                  "Cena ofertowa za m² wobec pobliskich budynków z lat 2011-20 (mieszkania)"), fontsize=10.5, loc="left")
+    a.tick_params(colors=MUTED, labelsize=9, length=0)
+    a.set_ylabel(T("flats on offer", "mieszkań w ofercie"), color=MUTED, fontsize=9.5)
+    a.grid(False)
+    a.grid(axis="y", color=MUTED, alpha=0.18, lw=1)
+    a.xaxis.grid(False)
+    a.set_axisbelow(True)
+    for sp in a.spines.values():
+        sp.set_visible(False)
+    a.set_title(T("Asking price per m² against typical flats in nearby buildings", ""), color=INK, fontsize=10.5, loc="left")
+    fig.text(0.05, 0.022, wrap(T(f"Price lists published under the 2025 law (dane.gov.pl), {fmt(len(f))} flats in {len(inv)} located "
+                                 "investments; asking, not sale prices. Nearby = median typical-flat value of priced buildings within "
+                                 "1.5 km. Located by street. ", "") + source(", dane.gov.pl"), 170),
+             color=MUTED, fontsize=7.5, va="bottom")
+    mpl.rcParams["savefig.facecolor"] = BG
     save(fig, "r15_offers.png")
 
 

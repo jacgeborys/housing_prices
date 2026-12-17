@@ -149,7 +149,7 @@ def points(bv, d, bld):
     ax.scatter(ab.x, ab.y, s=0.15, color=pp.OTHER, lw=0, zorder=2, rasterized=True)
     norm = Normalize(LO, HI)
     size = 0.25 + 0.55 * np.sqrt(np.minimum(bv["n"], 200))
-    ax.scatter(pts.x, pts.y, s=size * 6, c=bv["value"], cmap=pp.RAMP, norm=norm, lw=0, alpha=0.10, zorder=2.6,
+    ax.scatter(pts.x, pts.y, s=size * 3.5, c=bv["value"], cmap=pp.RAMP, norm=norm, lw=0, alpha=0.10, zorder=2.6,
                rasterized=True)                                  # soft halo in the dot's own colour (2026-12-17)
     ax.scatter(pts.x, pts.y, s=size, c=bv["value"], cmap=pp.RAMP, norm=norm, lw=0, alpha=0.8, zorder=3,
                rasterized=True)                                  # slightly transparent: overlaps show')
