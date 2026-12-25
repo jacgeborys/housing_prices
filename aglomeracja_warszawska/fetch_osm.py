@@ -3,7 +3,7 @@ Context layers for the dark maps, cut from the local Geofabrik file (D:/QGIS/osm
 only; nothing is downloaded). The cutting function is TransitFrequency's make_osm_extract.extract (imported, not edited).
 
  -> data/ring.osm.pbf        everything within 20 km of the city limits
- -> data/osm_context.gpkg    layers buildings (one point each), roads (motorway..tertiary), water (polygons), EPSG:2180
+ -> data/osm_context.gpkg    layers buildings (footprints, class multi/single/other), roads (motorway..living street), water, EPSG:2180
 """
 import os
 import sys
@@ -17,7 +17,8 @@ import shapely
 
 PBF = "D:/QGIS/osm_basemap/pbf/poland-latest.osm.pbf"
 EXTRACT = f"{DATA}/ring.osm.pbf"
-ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary"}
+ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living"}
+USE = {"apartments": "multi", "house": "single", "detached": "single", "semidetached_house": "single", "terrace": "single"}
 
 
 def cut():
@@ -36,8 +37,8 @@ def layers():
             hw = o.tags.get("highway")
             if "building" in o.tags and o.is_closed():
                 pts = [(nd.lon, nd.lat) for nd in o.nodes if nd.location.valid()]
-                if pts:
-                    buildings.append((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
+                if len(pts) > 3:
+                    buildings.append((USE.get(o.tags.get("building"), "other"), shapely.Polygon(pts)))
             elif hw and hw.split("_")[0] in ROADS:
                 pts = [(nd.lon, nd.lat) for nd in o.nodes if nd.location.valid()]
                 if len(pts) > 1:
@@ -48,9 +49,7 @@ def layers():
             except RuntimeError:
                 pass                                    # broken relation
     out = f"{DATA}/osm_context.gpkg"
-    b = shapely.points(buildings)
-    gpd.GeoDataFrame(geometry=b, crs=4326).to_crs(2180).to_file(out, layer="buildings", driver="GPKG")
-    for name, rows, col in (("roads", roads, "highway"), ("water", water, "water")):
+    for name, rows, col in (("buildings", buildings, "use"), ("roads", roads, "highway"), ("water", water, "water")):
         gpd.GeoDataFrame({col: [r[0] for r in rows]}, geometry=[r[1] for r in rows], crs=4326).to_crs(2180) \
             .to_file(out, layer=name, driver="GPKG")
     print(f"{len(buildings):,} buildings, {len(roads):,} roads, {len(water):,} water areas in {time.time() - t0:.0f}s")

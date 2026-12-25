@@ -25,12 +25,18 @@ from shapely import contains_xy
 import price_ridgelines as pr
 import style
 from maps import TOWNS, YEARS, Base, mil
-from price_points import OTHER, RAMP
+from price_points import RAMP
 
 style.apply()
 REPORT = f"{OUT}/report"
 BG, INK, MUTED = pr.BG, pr.INK, pr.MUTED
-WATER, ROAD = "#1c2338", "#2a2c40"
+# the look of the rent point map (../../ceny_wynajem/render.py): land a step paler than the page, buildings by use,
+# black roads on top, dots with a soft halo of their own colour
+LAND, WATER, ROAD = "#171824", "#1a2033", "#000000"
+BLDG = {"multi": "#4b4e68", "single": "#363849", "other": "#262736"}
+ROAD_LW = (({"motorway", "trunk", "primary"}, 0.55), ({"secondary", "tertiary"}, 0.3),
+           ({"unclassified", "residential", "living"}, 0.1))
+GLOW = ((14, 0.04), (7, 0.08), (3.2, 0.15))                  # (area multiple, alpha)
 BOX = [0.02, 0.085, 0.96, 0.76]
 SRC = "Source: GUGiK Rejestr Cen Nieruchomości (RCN), OSM."
 
@@ -40,7 +46,8 @@ class Dark(Base):
         super().__init__()
         layer = lambda n: gpd.read_file(f"{DATA}/osm_context.gpkg", layer=n)
         b = layer("buildings")
-        self.buildings = b[contains_xy(self.area, b.geometry.x, b.geometry.y)]
+        mid = b.geometry.representative_point()
+        self.buildings = b[contains_xy(self.area, mid.x, mid.y)]
         w = layer("water")
         w = w[(w.area > 2e4) & w["water"].isin(["river", "lake", "reservoir"])]
         self.water = w.clip(self.area)
@@ -70,15 +77,17 @@ class Dark(Base):
 
     def ground(self, fig):
         ax = self.axes(fig)
-        self.water.plot(ax=ax, color=WATER, lw=0, zorder=0)
-        self.streets.plot(ax=ax, color=ROAD, lw=0.3, zorder=1)
-        ax.scatter(self.buildings.geometry.x, self.buildings.geometry.y, s=0.05, color=OTHER, lw=0, zorder=2,
-                   rasterized=True)
+        gpd.GeoSeries([self.area]).plot(ax=ax, color=LAND, lw=0, zorder=0)
+        self.water.plot(ax=ax, color=WATER, lw=0, zorder=0.5)
+        for use in ("other", "single", "multi"):
+            self.buildings[self.buildings["use"] == use].plot(ax=ax, color=BLDG[use], lw=0, zorder=1, rasterized=True)
+        for classes, lw in ROAD_LW:
+            self.streets[self.streets["highway"].isin(classes)].plot(ax=ax, color=ROAD, lw=lw, zorder=2, rasterized=True)
         ax.set_aspect("equal")
         return ax
 
     def names(self, ax):
-        gpd.GeoSeries([self.city]).boundary.plot(ax=ax, color="#8c8a99", lw=0.8, zorder=6)
+        gpd.GeoSeries([self.city]).boundary.plot(ax=ax, color="#5a5c70", lw=0.8, zorder=6)
         reps = self.gminy.drop_duplicates("gmina").set_index("gmina").geometry.representative_point()
         p = self.city.representative_point()
         labels = [("Warsaw", p.x, p.y)] + [(t, reps[k].x, reps[k].y) for t, k in TOWNS.items()
@@ -98,6 +107,13 @@ def legend(fig, cmap, norm, ticks, labels, title):
     cax.set_title(title, color=MUTED, fontsize=9, loc="left")
 
 
+def glow(ax, x, y, s, c, cmap, norm):
+    """Dots with a soft halo of their own colour."""
+    s = np.broadcast_to(s, len(x))
+    for mult, alpha in GLOW + ((1, 1.0),):
+        ax.scatter(x, y, s=s * mult, c=c, cmap=cmap, norm=norm, lw=0, alpha=alpha, zorder=3, rasterized=True)
+
+
 def places(g, value):
     """Sales gathered into 100 m squares (about a building or a plot): one dot each."""
     g = g.assign(cx=(g.geometry.x // 100), cy=(g.geometry.y // 100))
@@ -106,9 +122,8 @@ def places(g, value):
     return c
 
 
-def dots(ax, c, col, cmap, norm, base=0.7, grow=0.45):
-    ax.scatter(c["x"], c["y"], s=base + grow * np.sqrt(np.minimum(c["n"], 200)), c=c[col], cmap=cmap, norm=norm, lw=0,
-               zorder=3, rasterized=True)
+def dots(ax, c, col, cmap, norm, base=0.45, grow=0.32):
+    glow(ax, c["x"], c["y"], base + grow * np.sqrt(np.minimum(c["n"], 200)).to_numpy(), c[col], cmap, norm)
 
 
 def save(fig, name):
@@ -193,7 +208,7 @@ def house_price(base, f, h):
     ax = base.ground(fig)
     norm = Normalize(500_000, 2_500_000)
     s = h.sort_values("price")
-    ax.scatter(s.geometry.x, s.geometry.y, s=3.2, c=s["price"], cmap=RAMP, norm=norm, lw=0, zorder=3, rasterized=True)
+    glow(ax, s.geometry.x, s.geometry.y, 2.2, s["price"], RAMP, norm)
     base.names(ax)
     legend(fig, RAMP, norm, [5e5, 1.5e6, 2.5e6], ["0.5 M", "1.5 M", "2.5 M+"], "PLN per house")
     save(fig, "dark_02_house_price.png")

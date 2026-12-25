@@ -14,6 +14,7 @@ python aglomeracja_warszawska/build.py            # one set of cleaning rules fo
 python aglomeracja_warszawska/maps.py             # light slides with charts
 python aglomeracja_warszawska/fetch_osm.py        # buildings, roads, water from the local poland-latest.osm.pbf (~30 min once)
 python aglomeracja_warszawska/dark_maps.py        # dark posters: ridgelines, flat price, house price, new vs resale
+#   basemap as ../ceny_wynajem/render.py: paler land, buildings by use, black roads, dots with a same-colour halo
 ```
 
 The city side is read from `output/rcn_*_warszawa.gpkg` (not refetched). Ring records: 68,188 flat-layer, 84,903 building-layer.
