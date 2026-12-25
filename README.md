@@ -2,6 +2,32 @@
 
 Spatial analysis of residential real estate transactions in Warsaw, combining official transaction records with building footprints, address points, and OpenStreetMap data.
 
+## Warsaw agglomeration (2026-12-25, `aglomeracja_warszawska/`)
+
+Flats and houses within 20 km of the city limits, shown together with Warsaw. Three slides in the report style ->
+`aglomeracja_warszawska/output/report/` (01 price per m², 02 house vs flat, 03 share of new flats, plus a PDF).
+
+```
+python aglomeracja_warszawska/fetch_rcn_ring.py   # flats + buildings layers in the ring, ~3 min -> data/rcn_*.gpkg
+python aglomeracja_warszawska/fetch_basemap.py    # gminas, rivers, main roads (Overpass; 502s are retried, ~10 min)
+python aglomeracja_warszawska/build.py            # one set of cleaning rules for city + ring -> output/flats.gpkg, houses.gpkg
+python aglomeracja_warszawska/maps.py             # slides
+```
+
+The city side is read from `output/rcn_*_warszawa.gpkg` (not refetched). Ring records: 68,188 flat-layer, 84,903 building-layer.
+2023-25 after cleaning: flats 77,967 city / 30,597 ring (median 14.8K vs 9.0K PLN/m², new share 46 % vs 64 %); houses 2,854 /
+3,252 (median 1.58 M vs 0.90 M PLN).
+
+County quirks (they matter for any further use of suburban RCN):
+- Pruszków county (TERYT 1421) has almost no records in the building layer: no houses there.
+- Otwock county (1417) has next to nothing before 2025.
+- Several gminas stop in spring 2026 (Błonie, Ożarów, Łomianki, Stare Babice); Grodzisk starts in 2024.
+  Per gmina and year: `output/analysis/sales_by_gmina_year.csv`.
+- Price `"0"` means empty (Legionowo, Nowy Dwór, Otwock): fill from the property price, then the deed price.
+- Flats often carry `NIER_PRAWO = wlasnoscNieruchomosciGruntowej` (the share in the land): do not filter on it.
+- Semi-detached halves sold as flats count as flats.
+- Not done: the price model (building age, access, noise are prepared for the city only).
+
 ## Overview (2026-10-25)
 
 Twenty years of Warsaw flat sales (RCN, ~270K in-city flat deeds) attached to buildings, turned into a
