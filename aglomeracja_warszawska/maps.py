@@ -27,7 +27,7 @@ YEARS = (2023, 2025)
 REPORT = f"{OUT}/report"
 MAP_BOX = [0.02, 0.31, 0.96, 0.537]
 SRC = "Source: GUGiK price register (RCN), OSM."
-TOWNS = {"Piaseczno": "Piaseczno", "Pruszków": "Pruszków", "Grodzisk Maz.": "gmina Grodzisk Mazowiecki", "Błonie": "gmina Błonie",
+TOWNS = {"Piaseczno": "gmina Piaseczno", "Pruszków": "Pruszków", "Grodzisk Maz.": "gmina Grodzisk Mazowiecki", "Błonie": "gmina Błonie",
          "Ożarów": "gmina Ożarów Mazowiecki", "Łomianki": "gmina Łomianki", "Legionowo": "Legionowo",
          "Nowy Dwór": "Nowy Dwór Mazowiecki", "Wołomin": "gmina Wołomin", "Otwock": "Otwock",
          "Góra Kalwaria": "gmina Góra Kalwaria", "Mińsk Maz.": "Mińsk Mazowiecki", "Tarczyn": "gmina Tarczyn",

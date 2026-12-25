@@ -11,7 +11,9 @@ Flats and houses within 20 km of the city limits, shown together with Warsaw. Th
 python aglomeracja_warszawska/fetch_rcn_ring.py   # flats + buildings layers in the ring, ~3 min -> data/rcn_*.gpkg
 python aglomeracja_warszawska/fetch_basemap.py    # gminas, rivers, main roads (Overpass; 502s are retried, ~10 min)
 python aglomeracja_warszawska/build.py            # one set of cleaning rules for city + ring -> output/flats.gpkg, houses.gpkg
-python aglomeracja_warszawska/maps.py             # slides
+python aglomeracja_warszawska/maps.py             # light slides with charts
+python aglomeracja_warszawska/fetch_osm.py        # buildings, roads, water from the local poland-latest.osm.pbf (~30 min once)
+python aglomeracja_warszawska/dark_maps.py        # dark posters: ridgelines, flat price, house price, new vs resale
 ```
 
 The city side is read from `output/rcn_*_warszawa.gpkg` (not refetched). Ring records: 68,188 flat-layer, 84,903 building-layer.
